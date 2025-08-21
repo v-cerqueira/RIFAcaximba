@@ -37,6 +37,9 @@ export const PurchaseForm: React.FC = () => {
     setIsLoading(true)
     
     try {
+      // TODO: Implementar chamada real para API
+      console.log('Dados da rifa:', data)
+      
       // Simular chamada para API
       await new Promise(resolve => setTimeout(resolve, 2000))
       

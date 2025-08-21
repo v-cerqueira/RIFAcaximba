@@ -7,9 +7,7 @@ import {
   FileText, 
   Eye, 
   Download,
-  Search,
-  Filter,
-  Calendar
+  Search
 } from 'lucide-react'
 
 interface RaffleData {
