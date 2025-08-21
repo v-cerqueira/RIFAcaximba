@@ -13,57 +13,63 @@ datasource db {
 model User {
   id        String   @id @default(cuid())
   email     String   @unique
+  password  String
   name      String
-  phone     String
+  role      Role     @default(USER)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
+
   raffles Raffle[]
-  
-  @@map("users")
+  payments Payment[]
 }
 
 model Raffle {
   id          String   @id @default(cuid())
-  numbers     String[] // Array de números da sorte
-  quantity   Int      // Quantidade de rifas compradas
-  totalValue  Decimal  @db.Decimal(10, 2)
-  status      String   @default("pending") // pending, paid, cancelled
-  userId      String
-  paymentId   String?  @unique
+  title       String
+  description String?
+  price       Float
+  totalTickets Int
+  soldTickets Int     @default(0)
+  imageUrl    String?
+  isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  
-  user    User     @relation(fields: [userId], references: [id])
-  payment Payment?
-  
-  @@map("raffles")
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  payments    Payment[]
 }
 
 model Payment {
-  id            String   @id @default(cuid())
-  raffleId      String   @unique
-  amount        Decimal  @db.Decimal(10, 2)
-  method        String   // pix, credit_card, debit_card
-  status        String   @default("pending") // pending, confirmed, failed
-  pixCode       String?  // Código PIX para pagamento
-  pixQrCode     String?  // URL do QR Code
-  infinitePayId String?  // ID da transação na InfinitePay
-  webhookData   Json?    // Dados recebidos do webhook
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  
-  raffle Raffle @relation(fields: [raffleId], references: [id])
-  
-  @@map("payments")
+  id        String   @id @default(cuid())
+  amount    Float
+  status    PaymentStatus @default(PENDING)
+  method    PaymentMethod
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+
+  raffleId  String
+  raffle    Raffle   @relation(fields: [raffleId], references: [id])
 }
 
-model Admin {
-  id       String @id @default(cuid())
-  username String @unique
-  password String
-  name     String
-  role     String @default("admin") // admin, super_admin
-  
-  @@map("admins")
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+  DEBIT_CARD
+  BANK_TRANSFER
 }
