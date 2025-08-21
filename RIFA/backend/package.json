@@ -8,6 +8,7 @@
   "scripts": {
     "build": "nest build",
     "build:vercel": "nest build && tsc api/index.ts --outDir .vercel/output/functions/api",
+    "build:render": "npm install && npx @nestjs/cli build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -44,7 +45,7 @@
     "reflect-metadata": "^0.1.13",
     "rxjs": "^7.8.1"
   },
-  "devDependencies": {
+  "dependencies": {
     "@nestjs/cli": "^10.0.0",
     "@nestjs/schematics": "^10.0.0",
     "@nestjs/testing": "^10.0.0",
