@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 🎵 Rifa Banda do Caximba - Corpo Coreográfico
 
 Plataforma web completa para venda de rifas online da Banda Musical do Caximba, desenvolvida com tecnologias modernas e design futurista.
@@ -266,3 +267,6 @@ Este projeto está sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para ma
 ---
 
 **Desenvolvido com ❤️ para a cultura musical brasileira**
+=======
+# RIFAcaximba
+>>>>>>> e0a397837f3e2b67d9eea2694b34ad0b5710387f
