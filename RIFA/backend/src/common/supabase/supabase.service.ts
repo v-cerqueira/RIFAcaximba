@@ -53,7 +53,13 @@ export class SupabaseService {
       .eq('id', id)
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (error.code === 'PGRST116') {
+        // No rows returned
+        return null;
+      }
+      throw error;
+    }
     return data;
   }
 
@@ -64,7 +70,13 @@ export class SupabaseService {
       .eq('order_nsu', orderNsu)
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (error.code === 'PGRST116') {
+        // No rows returned
+        return null;
+      }
+      throw error;
+    }
     return data;
   }
 
@@ -174,7 +186,13 @@ export class SupabaseService {
       .eq('email', email)
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (error.code === 'PGRST116') {
+        // No rows returned
+        return null;
+      }
+      throw error;
+    }
     return data;
   }
 
@@ -185,7 +203,13 @@ export class SupabaseService {
       .eq('id', id)
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (error.code === 'PGRST116') {
+        // No rows returned
+        return null;
+      }
+      throw error;
+    }
     return data;
   }
 

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Delete, UseGuards, Patch } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete, UseGuards, Patch, HttpException, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -117,8 +117,17 @@ export class PaymentsController {
   @Get(':id/status')
   @ApiOperation({ summary: 'Verificar status do pagamento' })
   @ApiResponse({ status: 200, description: 'Status do pagamento retornado com sucesso' })
+  @ApiResponse({ status: 404, description: 'Pagamento não encontrado' })
   async checkStatus(@Param('id') id: string) {
-    return this.paymentsService.checkPaymentStatus(id);
+    try {
+      return await this.paymentsService.checkPaymentStatus(id);
+    } catch (error) {
+      if (error.message === 'Pagamento não encontrado') {
+        // Retornar 404 em vez de 500 para pagamentos não encontrados
+        throw new HttpException('Pagamento não encontrado', HttpStatus.NOT_FOUND);
+      }
+      throw error;
+    }
   }
 
   @Patch(':id/status')

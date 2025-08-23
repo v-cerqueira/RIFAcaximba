@@ -17,6 +17,9 @@ export const PaymentPage: React.FC = () => {
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [retryCount, setRetryCount] = useState(0)
+  const [isChecking, setIsChecking] = useState(false)
+  const maxRetries = 3
 
   // Parâmetros retornados pela InfinitePay
   const orderNsu = searchParams.get('order_nsu')
@@ -31,6 +34,13 @@ export const PaymentPage: React.FC = () => {
         return
       }
 
+      // Evitar chamadas simultâneas
+      if (isChecking) {
+        return
+      }
+
+      setIsChecking(true)
+
       try {
         // Verificar status do pagamento
         const status = await paymentsApi.getStatus(orderNsu)
@@ -38,18 +48,30 @@ export const PaymentPage: React.FC = () => {
         setPaymentStatus(status)
       } catch (err) {
         console.error('Erro ao verificar status:', err)
-        // Se der erro, tentar novamente em 5 segundos (pode ser que o webhook ainda não processou)
-        setTimeout(() => {
-          checkPaymentStatus()
-        }, 5000)
-        return
+        
+        // Verificar se ainda há tentativas disponíveis
+        if (retryCount < maxRetries) {
+          setRetryCount(prev => prev + 1)
+          // Tentar novamente em 5 segundos (pode ser que o webhook ainda não processou)
+          setTimeout(() => {
+            checkPaymentStatus()
+          }, 5000)
+          return
+        } else {
+          // Máximo de tentativas atingido
+          setError('Não foi possível verificar o status do pagamento após várias tentativas')
+          setIsLoading(false)
+        }
       } finally {
-        setIsLoading(false)
+        if (retryCount >= maxRetries) {
+          setIsLoading(false)
+        }
+        setIsChecking(false)
       }
     }
 
     checkPaymentStatus()
-  }, [orderNsu])
+  }, [orderNsu, isChecking])
 
   if (isLoading) {
     return (

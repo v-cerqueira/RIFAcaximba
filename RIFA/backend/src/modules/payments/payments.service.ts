@@ -6,12 +6,18 @@ import { EmailService } from '../../common/email/email.service';
 @Injectable()
 export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
-
+  private readonly loggedErrors = new Set<string>(); // Cache para evitar logs duplicados
+  
   constructor(
     private supabase: SupabaseService,
     private infinitePayService: InfinitePayService,
     private emailService: EmailService
-  ) {}
+  ) {
+    // Limpar cache de erros a cada 5 minutos para evitar crescimento indefinido
+    setInterval(() => {
+      this.loggedErrors.clear();
+    }, 5 * 60 * 1000);
+  }
 
   private mapPaymentMethod(method: string) {
     const methodMap = {
@@ -184,7 +190,18 @@ export class PaymentsService {
 
   async checkPaymentStatus(paymentId: string) {
     try {
-      const payment = await this.supabase.findSaleById(paymentId);
+      // Tentar buscar por ID primeiro, depois por order_nsu
+      let payment;
+      try {
+        payment = await this.supabase.findSaleById(paymentId);
+      } catch (error) {
+        // Se não encontrar por ID, tentar por order_nsu
+        try {
+          payment = await this.supabase.findSaleByOrderNsu(paymentId);
+        } catch (orderNsuError) {
+          throw new Error('Pagamento não encontrado');
+        }
+      }
 
       if (!payment) {
         throw new Error('Pagamento não encontrado');
@@ -226,10 +243,20 @@ export class PaymentsService {
         installments: 1,
         capture_method: 'pix',
       };
-    } catch (error) {
-      this.logger.error(`Error checking payment status: ${error.message}`);
-      throw error;
-    }
+          } catch (error) {
+        // Não logar erro se for apenas "Pagamento não encontrado" - isso é normal
+        if (error.message === 'Pagamento não encontrado') {
+          // Evitar logs duplicados para o mesmo pagamento
+          const errorKey = `payment_not_found_${paymentId}`;
+          if (!this.loggedErrors.has(errorKey)) {
+            this.loggedErrors.add(errorKey);
+            this.logger.debug(`Payment not found: ${paymentId}`);
+          }
+        } else {
+          this.logger.error(`Error checking payment status: ${error.message}`);
+        }
+        throw error;
+      }
   }
 
   async getStats() {
