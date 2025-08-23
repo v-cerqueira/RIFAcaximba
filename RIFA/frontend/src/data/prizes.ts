@@ -54,6 +54,14 @@ export const RIFA_PRIZES: Prize[] = [
     icon: Gift,
     color: "from-red-400 to-red-600",
     value: "R$ 60,00"
+  },
+  {
+    position: "6º Lugar",
+    name: "Kit Copo",
+    description: "Conjunto de copos para sua casa",
+    icon: Gift,
+    color: "from-purple-400 to-purple-600",
+    value: "R$ 40,00"
   }
 ]
 
