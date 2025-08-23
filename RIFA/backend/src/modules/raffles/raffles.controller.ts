@@ -14,45 +14,44 @@ export class RafflesController {
   async create(@Body() createRaffleDto: {
     name: string;
     email: string;
+    password: string;
     phone: string;
-    quantity: number;
+    title: string;
+    description?: string;
+    price: number;
+    totalTickets: number;
+    imageUrl?: string;
   }) {
     try {
       // 1. Criar usuário ou buscar existente
       const user = await this.rafflesService.findOrCreateUser({
         name: createRaffleDto.name,
         email: createRaffleDto.email,
+        password: createRaffleDto.password,
         phone: createRaffleDto.phone,
       });
 
-      // 2. Gerar números únicos para as rifas
-      const numbers = await this.rafflesService.generateUniqueNumbers(
-        createRaffleDto.quantity
-      );
-
-      // 3. Calcular valor total
-      const totalValue = createRaffleDto.quantity * 5.00;
-
-      // 4. Criar registro da rifa
+      // 2. Criar registro da rifa
       const raffle = await this.rafflesService.create({
-        userId: user.id,
-        numbers,
-        quantity: createRaffleDto.quantity,
-        totalValue,
-        status: 'pending'
+        userId: user._id.toString(),
+        title: createRaffleDto.title,
+        description: createRaffleDto.description,
+        price: createRaffleDto.price,
+        totalTickets: createRaffleDto.totalTickets,
+        imageUrl: createRaffleDto.imageUrl,
       });
 
       return {
         success: true,
         message: 'Rifa criada com sucesso!',
         data: {
-          raffleId: raffle.id,
-          totalValue,
-          numbers,
+          raffleId: raffle._id.toString(),
+          title: raffle.title || 'Rifa',
+          price: raffle.price || 0,
+          totalTickets: raffle.totalTickets || 0,
           user: {
             name: user.name,
             email: user.email,
-            phone: user.phone
           }
         }
       };

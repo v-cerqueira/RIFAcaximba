@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
-import { RafflesService } from './raffles.service';
 import { RafflesController } from './raffles.controller';
-import { PrismaService } from '../../common/prisma/prisma.service';
+import { RafflesService } from './raffles.service';
+import { SupabaseModule } from '../../common/supabase/supabase.module';
 
 @Module({
-  providers: [RafflesService, PrismaService],
+  imports: [SupabaseModule],
   controllers: [RafflesController],
-  exports: [RafflesService],
+  providers: [RafflesService],
 })
 export class RafflesModule {}

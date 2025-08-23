@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Music, Users, Star, Trophy } from 'lucide-react'
+import { RIFA_PRIZES } from '../data/prizes'
 
 export const HomePage = () => {
   return (
@@ -153,6 +154,91 @@ export const HomePage = () => {
               </motion.div>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* Prêmios Section */}
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            viewport={{ once: true }}
+            className="text-center mb-16"
+          >
+            <h2 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">
+              🎁 Prêmios da Rifa
+            </h2>
+            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+              Confira os incríveis prêmios que você pode ganhar participando da nossa rifa!
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {RIFA_PRIZES.map((prize, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, delay: index * 0.1 }}
+                viewport={{ once: true }}
+                className="card text-center group hover:shadow-xl transition-all duration-300 border-2 hover:border-gold-300"
+              >
+                {prize.image ? (
+                  <div className="mx-auto w-40 h-40 mb-6 overflow-hidden rounded-lg shadow-lg">
+                    <img 
+                      src={prize.image} 
+                      alt={prize.name}
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+                    />
+                    {prize.isIllustrative && (
+                      <div className="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-1 rounded-full">
+                        Ilustrativa
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className={`mx-auto w-20 h-20 bg-gradient-to-br ${prize.color} rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform duration-300 shadow-lg`}>
+                    <prize.icon className="h-10 w-10 text-white" />
+                  </div>
+                )}
+                <div className="mb-4">
+                  <span className="inline-block bg-gradient-to-r from-gold-500 to-gold-600 text-white text-sm font-bold px-3 py-1 rounded-full mb-2">
+                    {prize.position}
+                  </span>
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">{prize.name}</h3>
+                <p className="text-gray-600 text-sm leading-relaxed">{prize.description}</p>
+                {prize.value && (
+                  <p className="text-sm font-semibold text-gold-600 mt-2">{prize.value}</p>
+                )}
+              </motion.div>
+            ))}
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.5 }}
+            viewport={{ once: true }}
+            className="text-center mt-12"
+          >
+            <div className="bg-gradient-to-r from-gold-50 to-green-50 border border-gold-200 rounded-2xl p-8 max-w-2xl mx-auto">
+              <h3 className="text-2xl font-bold text-gray-900 mb-4">🎯 Como funciona?</h3>
+              <p className="text-gray-600 mb-6">
+                Cada rifa comprada te dá um número único. No sorteio, os números vencedores 
+                receberão os prêmios na ordem especificada acima.
+              </p>
+              <Link
+                to="/comprar"
+                className="inline-flex items-center space-x-2 bg-gradient-to-r from-gold-500 to-gold-600 text-white font-bold px-6 py-3 rounded-xl hover:from-gold-600 hover:to-gold-700 transition-all duration-300"
+              >
+                <span>Participar Agora</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </motion.div>
         </div>
       </section>
 

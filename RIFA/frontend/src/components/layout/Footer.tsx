@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { Link } from 'react-router-dom'
 import { Music, Heart, Instagram, Youtube } from 'lucide-react'
 
 export const Footer = () => {
@@ -47,24 +48,24 @@ export const Footer = () => {
             <h4 className="text-lg font-semibold text-gold-500">Links Rápidos</h4>
             <ul className="space-y-2">
               <li>
-                <a href="/" className="text-gray-300 hover:text-gold-500 transition-colors duration-200">
+                <Link to="/" className="text-gray-300 hover:text-gold-500 transition-colors duration-200">
                   Início
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/sobre" className="text-gray-300 hover:text-gold-500 transition-colors duration-200">
+                <Link to="/sobre" className="text-gray-300 hover:text-gold-500 transition-colors duration-200">
                   Sobre Nós
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/comprar" className="text-gray-300 hover:text-gold-500 transition-colors duration-200">
+                <Link to="/comprar" className="text-gray-300 hover:text-gold-500 transition-colors duration-200">
                   Comprar Rifa
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/admin" className="text-gray-300 hover:text-gold-500 transition-colors duration-200">
+                <Link to="/admin/login" className="text-gray-300 hover:text-gold-500 transition-colors duration-200">
                   Área Admin
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -75,7 +76,6 @@ export const Footer = () => {
             <div className="space-y-2 text-sm text-gray-300">
               <p>📍 Colégio Estadual Prof Maria Gai Grendel</p>
               <p>📍 Estr. Delegado Bruno de Almeida, 9001 - Caximba, Curitiba - PR, 81490-000</p>
-              <p>📧 contato@bandadocaximba.com</p>
             </div>
           </div>
         </div>

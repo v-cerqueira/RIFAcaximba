@@ -9,7 +9,7 @@
   }
   
   body {
-    background-color: #f0fdf4; /* Verde muito claro como base */
+    background-color: #f9fafb; /* Cinza muito claro para melhor contraste */
   }
   
   h1, h2, h3, h4, h5, h6 {
@@ -19,27 +19,27 @@
 
 @layer components {
   .btn-primary {
-    @apply bg-gradient-to-r from-gold-500 to-gold-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:from-gold-600 hover:to-gold-700 transition-all duration-300 transform hover:scale-105;
+    @apply bg-gradient-to-r from-[#047616] to-[#3E844C] text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:from-[#3E844C] hover:to-[#047616] transition-all duration-300 transform hover:scale-105;
   }
   
   .btn-secondary {
-    @apply bg-gradient-to-r from-green-500 to-green-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:from-green-600 hover:to-green-700 transition-all duration-300 transform hover:scale-105;
+    @apply bg-gradient-to-r from-[#BF0706] to-[#013B09] text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:from-[#013B09] hover:to-[#BF0706] transition-all duration-300 transform hover:scale-105;
   }
   
   .card {
-    @apply bg-white rounded-xl shadow-lg p-6 border border-gray-100;
+    @apply bg-white rounded-xl shadow-lg p-6 border border-[#3E844C];
   }
   
   .input-field {
-    @apply w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold-500 focus:border-transparent transition-all duration-200;
+    @apply w-full px-4 py-3 border border-[#3E844C] rounded-lg focus:ring-2 focus:ring-[#047616] focus:border-transparent transition-all duration-200;
   }
   
   .gradient-text {
-    @apply bg-gradient-to-r from-gold-500 to-gold-600 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-[#BF0706] to-[#047616] bg-clip-text text-transparent;
   }
   
   .glow-effect {
-    @apply shadow-lg hover:shadow-gold-500/25 transition-shadow duration-300;
+    @apply shadow-lg hover:shadow-[#047616]/25 transition-shadow duration-300;
   }
 }
 
@@ -67,12 +67,39 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #F59E0B;
+  background: #047616;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #D97706;
+  background: #3E844C;
+}
+
+/* Scrollbar personalizada para códigos das rifas */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #f3f4f6;
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #047616;
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #3E844C;
+}
+
+.scrollbar-thumb-gold-300::-webkit-scrollbar-thumb {
+  background: #047616;
+}
+
+.scrollbar-track-gray-100::-webkit-scrollbar-track {
+  background: #f3f4f6;
 }
 
 /* Smooth scrolling */
@@ -82,12 +109,12 @@ html {
 
 /* Focus styles */
 *:focus {
-  outline: 2px solid #F59E0B;
+  outline: 2px solid #047616;
   outline-offset: 2px;
 }
 
 /* Selection styles */
 ::selection {
-  background-color: #F59E0B;
+  background-color: #BF0706;
   color: white;
 }

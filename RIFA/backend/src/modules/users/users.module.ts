@@ -1,9 +1,10 @@
 import { Module } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { PrismaService } from '../../common/prisma/prisma.service';
+import { SupabaseModule } from '../../common/supabase/supabase.module';
 
 @Module({
-  providers: [UsersService, PrismaService],
+  imports: [SupabaseModule],
+  providers: [UsersService],
   exports: [UsersService],
 })
 export class UsersModule {}

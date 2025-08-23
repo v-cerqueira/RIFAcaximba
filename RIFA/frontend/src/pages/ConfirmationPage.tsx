@@ -125,8 +125,8 @@ export const ConfirmationPage = () => {
             {[
               {
                 icon: Mail,
-                title: "E-mail de Confirmação",
-                description: "Você receberá um e-mail com todos os detalhes da sua compra e números da sorte."
+                title: "Confirmação por WhatsApp",
+                description: "Você receberá uma mensagem no WhatsApp com todos os detalhes da sua compra e números da sorte."
               },
               {
                 icon: Users,
@@ -204,7 +204,7 @@ export const ConfirmationPage = () => {
             <div className="text-sm text-blue-700 space-y-2">
               <p>• Guarde seus números da sorte em local seguro</p>
               <p>• O sorteio será realizado após o término da campanha</p>
-              <p>• Os ganhadores serão notificados por e-mail e telefone</p>
+              <p>• Os ganhadores serão notificados por WhatsApp e telefone</p>
               <p>• Em caso de dúvidas, entre em contato conosco</p>
             </div>
           </div>

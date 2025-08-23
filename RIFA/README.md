@@ -58,6 +58,7 @@ RIFA/
 - ✅ **Painel Administrativo**: Gestão de rifas e pagamentos
 - ✅ **API RESTful**: Documentada com Swagger
 - ✅ **Responsivo**: Design mobile-first
+- ✅ **Notificações por Email**: Confirmação automática com códigos das rifas
 
 ## 🚀 Como Executar
 

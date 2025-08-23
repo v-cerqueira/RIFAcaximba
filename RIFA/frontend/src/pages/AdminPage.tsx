@@ -1,187 +1,267 @@
-import { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
-import { 
-  Users, 
-  DollarSign, 
-  TrendingUp, 
-  FileText, 
-  Eye, 
-  Download,
-  Search
-} from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { CheckCircle, Clock, DollarSign, FileText, Users, Download, Eye, CheckSquare, XSquare, Copy, Clipboard } from 'lucide-react'
+import { paymentsApi } from '../services/api'
 
-interface RaffleData {
-  id: string
+interface Payment {
+  _id: string
   customerName: string
-  email: string
-  phone: string
-  quantity: number
-  totalValue: number
-  status: 'pending' | 'paid' | 'cancelled'
-  numbers: string[]
+  customerEmail: string
+  customerPhone: string
+  amount: number
+  status: string
+  method: string
   createdAt: string
+  quantity: number
+  ticketNumbers?: string[]
+  paymentId?: string
+  paymentData?: any
+  approvalNotes?: string
+  approvedBy?: string
+  approvalDate?: string
 }
 
-export const AdminPage = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+interface Stats {
+  totalPayments: number
+  totalRevenue: number
+  paidPayments: number
+  pendingPayments: number
+  totalRifas: number
+  rifasPagas: number
+  rifasPendentes: number
+  rifasRejeitadas: number
+}
+
+export const AdminPage: React.FC = () => {
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [stats, setStats] = useState<Stats>({
+    totalPayments: 0,
+    totalRevenue: 0,
+    paidPayments: 0,
+    pendingPayments: 0,
+    totalRifas: 0,
+    rifasPagas: 0,
+    rifasPendentes: 0,
+    rifasRejeitadas: 0
+  })
+  const [isLoading, setIsLoading] = useState(true)
   const [searchTerm, setSearchTerm] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'paid' | 'cancelled'>('all')
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [currentUser, setCurrentUser] = useState<any>(null)
+  const [showApprovalModal, setShowApprovalModal] = useState(false)
+  const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null)
+  const [approvalNotes, setApprovalNotes] = useState('')
+  const [approvalStatus, setApprovalStatus] = useState<'APPROVED' | 'REJECTED' | 'CANCELLED'>('APPROVED')
+  
+  const navigate = useNavigate()
 
-  // Mock data
-  const mockRaffles: RaffleData[] = [
-    {
-      id: '1',
-      customerName: 'João Silva',
-      email: 'joao@email.com',
-      phone: '(41) 99999-9999',
-      quantity: 3,
-      totalValue: 15.00,
-      status: 'paid',
-      numbers: ['001', '002', '003'],
-      createdAt: '2024-01-15T10:30:00Z'
-    },
-    {
-      id: '2',
-      customerName: 'Maria Santos',
-      email: 'maria@email.com',
-      phone: '(41) 88888-8888',
-      quantity: 1,
-      totalValue: 5.00,
-      status: 'pending',
-      numbers: ['004'],
-      createdAt: '2024-01-15T11:15:00Z'
-    },
-    {
-      id: '3',
-      customerName: 'Pedro Costa',
-      email: 'pedro@email.com',
-      phone: '(41) 77777-7777',
-      quantity: 5,
-      totalValue: 25.00,
-      status: 'paid',
-      numbers: ['005', '006', '007', '008', '009'],
-      createdAt: '2024-01-15T12:00:00Z'
+  useEffect(() => {
+    // Verificar se está autenticado
+    const token = localStorage.getItem('adminToken')
+    const userData = localStorage.getItem('adminUser')
+    
+    if (!token) {
+      navigate('/admin/login')
+      return
     }
-  ]
 
-  const stats = {
-    totalRaffles: mockRaffles.length,
-    totalRevenue: mockRaffles.reduce((sum, raffle) => sum + raffle.totalValue, 0),
-    paidRaffles: mockRaffles.filter(r => r.status === 'paid').length,
-    pendingRaffles: mockRaffles.filter(r => r.status === 'pending').length
-  }
+    if (userData) {
+      try {
+        setCurrentUser(JSON.parse(userData))
+      } catch (error) {
+        console.error('Erro ao parsear dados do usuário:', error)
+      }
+    }
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (username === 'admin' && password === 'admin123') {
-      setIsLoggedIn(true)
-    } else {
-      alert('Credenciais inválidas!')
+    loadData()
+  }, [navigate])
+
+  const loadData = async () => {
+    try {
+      const [statsData, paymentsData] = await Promise.all([
+        paymentsApi.getStats(),
+        paymentsApi.getAllWithDetails()
+      ])
+      
+      setStats(statsData)
+      setPayments(paymentsData)
+    } catch (error: any) {
+      console.error('Erro ao carregar dados:', error)
+      // Se der erro de autenticação, redirecionar para login
+      if (error.response?.status === 401) {
+        localStorage.removeItem('adminToken')
+        localStorage.removeItem('adminUser')
+        navigate('/admin/login')
+      }
+    } finally {
+      setIsLoading(false)
     }
   }
 
-  const filteredRaffles = mockRaffles.filter(raffle => {
-    const matchesSearch = raffle.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         raffle.email.toLowerCase().includes(searchTerm.toLowerCase())
-    const matchesStatus = statusFilter === 'all' || raffle.status === statusFilter
+  const handleStatusUpdate = async (paymentId: string, newStatus: 'APPROVED' | 'REJECTED' | 'CANCELLED', notes?: string) => {
+    try {
+      const adminUser = currentUser?.name || 'Admin'
+      await paymentsApi.updateStatus(paymentId, newStatus, notes, adminUser)
+      // Recarregar dados após atualização
+      await loadData()
+    } catch (error) {
+      console.error('Erro ao atualizar status:', error)
+      alert('Erro ao atualizar status do pagamento')
+    }
+  }
+
+  const openApprovalModal = (payment: Payment, status: 'APPROVED' | 'REJECTED' | 'CANCELLED') => {
+    setSelectedPayment(payment)
+    setApprovalNotes('')
+    setApprovalStatus(status)
+    setShowApprovalModal(true)
+  }
+
+  const handleApproval = async () => {
+    if (!selectedPayment) return
+    
+    try {
+      await handleStatusUpdate(selectedPayment._id, approvalStatus, approvalNotes)
+      setShowApprovalModal(false)
+      setSelectedPayment(null)
+      setApprovalNotes('')
+    } catch (error) {
+      console.error('Erro na aprovação:', error)
+    }
+  }
+
+  const closeApprovalModal = () => {
+    setShowApprovalModal(false)
+    setSelectedPayment(null)
+    setApprovalNotes('')
+  }
+
+  const handleExportCSV = async () => {
+    try {
+      const response = await paymentsApi.exportCSV()
+      const blob = new Blob([response.csv], { type: 'text/csv;charset=utf-8;' })
+      const link = document.createElement('a')
+      const url = URL.createObjectURL(blob)
+      link.setAttribute('href', url)
+      link.setAttribute('download', response.filename)
+      link.style.visibility = 'hidden'
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    } catch (error) {
+      console.error('Erro ao exportar CSV:', error)
+      alert('Erro ao exportar CSV')
+    }
+  }
+
+  const handleLogout = () => {
+    localStorage.removeItem('adminToken')
+    localStorage.removeItem('adminUser')
+    navigate('/admin/login')
+  }
+
+  const filteredPayments = payments.filter(payment => {
+    const matchesSearch = payment.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         payment.customerEmail.toLowerCase().includes(searchTerm.toLowerCase())
+    const matchesStatus = statusFilter === 'all' || payment.status.toLowerCase() === statusFilter.toLowerCase()
     return matchesSearch && matchesStatus
   })
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'paid': return 'bg-green-100 text-green-800'
-      case 'pending': return 'bg-yellow-100 text-yellow-800'
-      case 'cancelled': return 'bg-red-100 text-red-800'
-      default: return 'bg-gray-100 text-gray-800'
+  const getStatusBadge = (status: string) => {
+    const statusMap: Record<string, { bg: string; text: string; label: string }> = {
+      'APPROVED': { bg: 'bg-green-100', text: 'text-green-800', label: 'Aprovado' },
+      'PENDING': { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pendente' },
+      'REJECTED': { bg: 'bg-red-100', text: 'text-red-800', label: 'Rejeitado' },
+      'CANCELLED': { bg: 'bg-gray-100', text: 'text-gray-800', label: 'Cancelado' }
     }
-  }
-
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'paid': return 'Pago'
-      case 'pending': return 'Pendente'
-      case 'cancelled': return 'Cancelado'
-      default: return 'Desconhecido'
-    }
-  }
-
-  if (!isLoggedIn) {
+    
+    const config = statusMap[status] || statusMap['PENDING']
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center py-20">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-md w-full mx-auto px-4"
-        >
-          <div className="card">
-            <div className="text-center mb-8">
-              <div className="mx-auto w-16 h-16 bg-gradient-to-br from-gold-500 to-gold-600 rounded-full flex items-center justify-center mb-4">
-                <Users className="h-8 w-8 text-white" />
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900">Área Administrativa</h1>
-              <p className="text-gray-600">Faça login para acessar o painel</p>
-            </div>
+      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${config.bg} ${config.text}`}>
+        {config.label}
+      </span>
+    )
+  }
 
-            <form onSubmit={handleLogin} className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Usuário
-                </label>
-                <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  className="input-field"
-                  placeholder="Digite seu usuário"
-                  required
-                />
-              </div>
+    const getStatusActions = (payment: Payment) => {
+    if (payment.status === 'PENDING') {
+      return (
+        <div className="flex space-x-2">
+          <button
+            onClick={() => handleStatusUpdate(payment._id, 'APPROVED')}
+            className="text-green-600 hover:text-green-900 transition-colors duration-200"
+            title="Aprovar"
+          >
+            <CheckSquare className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => handleStatusUpdate(payment._id, 'REJECTED')}
+            className="text-red-600 hover:text-red-900 transition-colors duration-200"
+            title="Rejeitar"
+          >
+            <XSquare className="h-4 w-4" />
+          </button>
+        </div>
+      )
+    }
+    return null
+  }
 
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Senha
-                </label>
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="input-field"
-                  placeholder="Digite sua senha"
-                  required
-                />
-              </div>
-
-              <button type="submit" className="w-full btn-primary">
-                Entrar
-              </button>
-            </form>
-
-            <div className="mt-6 text-center text-sm text-gray-500">
-              <p>Usuário: admin</p>
-              <p>Senha: admin123</p>
+  const getTicketCodesDisplay = (payment: Payment) => {
+    if (payment.status === 'APPROVED' && payment.ticketNumbers && payment.ticketNumbers.length > 0) {
+      return (
+        <div className="w-full">
+          <div className="flex items-center justify-between mb-2">
+                                     <span className="text-xs font-medium text-gray-900">Códigos das Rifas:</span>
+            <button
+              onClick={() => copyTicketCodes(payment.ticketNumbers!)}
+              className="text-[#BF0706] hover:text-[#047616] transition-colors duration-200"
+              title="Copiar todos os códigos"
+            >
+              <Clipboard className="h-3 w-3" />
+            </button>
+          </div>
+          <div className="max-h-32 overflow-y-auto scrollbar-thin scrollbar-thumb-gold-300 scrollbar-track-gray-100">
+            <div className="space-y-1 pr-2">
+              {payment.ticketNumbers.map((code, index) => (
+                <div key={index} className="text-xs bg-[#3E844C]/20 text-gray-900 px-2 py-1 rounded font-mono border border-[#047616] break-all">
+                  {code}
+                </div>
+              ))}
             </div>
           </div>
-        </motion.div>
+        </div>
+      )
+    }
+    return <span className="text-gray-400 text-sm">-</span>
+  }
+
+  const copyTicketCodes = async (codes: string[]) => {
+    try {
+      const codesText = codes.join('\n');
+      await navigator.clipboard.writeText(codesText);
+      alert('Códigos das rifas copiados para a área de transferência!');
+    } catch (error) {
+      console.error('Erro ao copiar códigos:', error);
+      alert('Erro ao copiar códigos das rifas');
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Carregando dados...</p>
+            </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-20">
+    <div className="min-h-screen bg-gradient-to-br from-gray-100 to-gray-200 py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -189,106 +269,165 @@ export const AdminPage = () => {
         >
           <div className="flex justify-between items-center mb-8">
             <div>
-              <h1 className="text-3xl lg:text-4xl font-bold text-gray-900">
-                Painel Administrativo
-              </h1>
-              <p className="text-gray-600">Gerencie as vendas de rifas da Banda do Caximba</p>
+              <h1 className="text-3xl lg:text-4xl font-bold text-gray-900">Painel Administrativo</h1>
+              <p className="text-[#3E844C]">Gerencie as vendas de rifas da Banda do Caximba</p>
+              {currentUser && (
+                <p className="text-sm text-[#BF0706] mt-1">
+                  Logado como: <span className="font-medium">{currentUser.name}</span>
+                </p>
+              )}
             </div>
+            <div className="flex items-center space-x-4">
+              {currentUser && (
+                <div className="text-right">
+                  <p className="text-sm text-[#3E844C]">Usuário</p>
+                  <p className="text-sm font-medium text-gray-900">{currentUser.email}</p>
+            </div>
+              )}
             <button
-              onClick={() => setIsLoggedIn(false)}
-              className="text-gray-600 hover:text-gray-800 transition-colors duration-200"
+                onClick={handleLogout}
+              className="text-[#3E844C] hover:text-[#BF0706] transition-colors duration-200"
             >
               Sair
             </button>
+            </div>
           </div>
 
           {/* Stats Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-            {[
-              {
-                title: 'Total de Rifas',
-                value: stats.totalRaffles,
-                icon: FileText,
-                color: 'from-blue-500 to-blue-600'
-              },
-              {
-                title: 'Receita Total',
-                value: `R$ ${stats.totalRevenue.toFixed(2).replace('.', ',')}`,
-                icon: DollarSign,
-                color: 'from-green-500 to-green-600'
-              },
-              {
-                title: 'Rifas Pagas',
-                value: stats.paidRaffles,
-                icon: TrendingUp,
-                color: 'from-gold-500 to-gold-600'
-              },
-              {
-                title: 'Rifas Pendentes',
-                value: stats.pendingRaffles,
-                icon: Users,
-                color: 'from-yellow-500 to-yellow-600'
-              }
-            ].map((stat, index) => (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.1 }}
+              className="bg-white rounded-xl shadow-lg p-6 border border-gray-100"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Total de Rifas</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.totalRifas || 0}</p>
+                </div>
+                <div className="w-12 h-12 bg-gradient-to-r from-gold-500 to-gold-600 rounded-lg flex items-center justify-center">
+                  <FileText className="h-6 w-6 text-white" />
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="bg-white rounded-xl shadow-lg p-6 border border-gray-100"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Receita Total</p>
+                  <p className="text-2xl font-bold text-gray-900">R$ {stats.totalRevenue.toFixed(2).replace('.', ',')}</p>
+                </div>
+                <div className="w-12 h-12 bg-gradient-to-r from-[#3E844C] to-[#047616] rounded-lg flex items-center justify-center">
+                  <DollarSign className="h-6 w-6 text-white" />
+                </div>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="bg-white rounded-xl shadow-lg p-6 border border-gray-100"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-medium text-gray-600">Rifas Pagas</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.rifasPagas || 0}</p>
+                </div>
+                <div className="w-12 h-12 bg-gradient-to-r from-[#3E844C] to-[#047616] rounded-lg flex items-center justify-center">
+                  <CheckCircle className="h-6 w-6 text-white" />
+                </div>
+              </div>
+            </motion.div>
+
               <motion.div
-                key={index}
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: index * 0.1 }}
+              transition={{ delay: 0.4 }}
                 className="bg-white rounded-xl shadow-lg p-6 border border-gray-100"
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-sm font-medium text-gray-600">{stat.title}</p>
-                    <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
+                  <p className="text-sm font-medium text-gray-600">Rifas Pendentes</p>
+                  <p className="text-2xl font-bold text-gray-900">{stats.rifasPendentes || 0}</p>
                   </div>
-                  <div className={`w-12 h-12 bg-gradient-to-r ${stat.color} rounded-lg flex items-center justify-center`}>
-                    <stat.icon className="h-6 w-6 text-white" />
+                <div className="w-12 h-12 bg-gradient-to-r from-[#3E844C] to-[#047616] rounded-lg flex items-center justify-center">
+                  <Clock className="h-6 w-6 text-white" />
                   </div>
                 </div>
               </motion.div>
-            ))}
+
+              {/* Card Rifas Rejeitadas */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="bg-white rounded-xl shadow-lg p-6 border border-gray-100"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm font-medium text-gray-600">Rifas Rejeitadas</p>
+                    <p className="text-2xl font-bold text-gray-900">{stats.rifasRejeitadas || 0}</p>
+                  </div>
+                  <div className="w-12 h-12 bg-gradient-to-r from-gray-600 to-gray-800 rounded-lg flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 text-white">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="15" y1="9" x2="9" y2="15"></line>
+                      <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                  </div>
+                </div>
+              </motion.div>
+
+
           </div>
         </motion.div>
 
-        {/* Raffles Table */}
+        {/* Payments Table */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2 }}
+          transition={{ delay: 0.5 }}
           className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden"
         >
           <div className="p-6 border-b border-gray-200">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
-              <h2 className="text-xl font-bold text-gray-900">Rifas Vendidas</h2>
-              
+                             <h2 className="text-xl font-bold text-gray-900">Rifas Vendidas</h2>
               <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4">
-                {/* Search */}
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.3-4.3"></path>
+                  </svg>
                   <input
                     type="text"
                     placeholder="Buscar por nome ou e-mail..."
+                    className="pl-10 pr-4 py-2 border border-[#3E844C] rounded-lg focus:ring-2 focus:ring-[#047616] focus:border-transparent"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold-500 focus:border-transparent"
                   />
                 </div>
-
-                {/* Status Filter */}
                 <select
+                  className="px-4 py-2 border border-[#3E844C] rounded-lg focus:ring-2 focus:ring-[#047616] focus:border-transparent"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value as any)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gold-500 focus:border-transparent"
+                  onChange={(e) => setStatusFilter(e.target.value)}
                 >
                   <option value="all">Todos os status</option>
-                  <option value="paid">Pago</option>
+                  <option value="approved">Aprovado</option>
                   <option value="pending">Pendente</option>
+                  <option value="rejected">Rejeitado</option>
                   <option value="cancelled">Cancelado</option>
                 </select>
-
-                {/* Export Button */}
-                <button className="btn-secondary inline-flex items-center space-x-2">
+                <button
+                  onClick={handleExportCSV}
+                  className="btn-secondary inline-flex items-center space-x-2"
+                >
                   <Download className="h-4 w-4" />
                   <span>Exportar</span>
                 </button>
@@ -300,75 +439,162 @@ export const AdminPage = () => {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Cliente
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Rifas
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Valor
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Data
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    Ações
-                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cliente</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rifas</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Valor</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Códigos das Rifas</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rastreamento</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {filteredRaffles.map((raffle) => (
-                  <tr key={raffle.id} className="hover:bg-gray-50">
+                {filteredPayments.map((payment) => (
+                  <tr key={payment._id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div>
-                        <div className="text-sm font-medium text-gray-900">
-                          {raffle.customerName}
-                        </div>
-                        <div className="text-sm text-gray-500">{raffle.email}</div>
-                        <div className="text-sm text-gray-500">{raffle.phone}</div>
+                        <div className="text-sm font-medium text-gray-900">{payment.customerName}</div>
+                        <div className="text-sm text-gray-500">{payment.customerEmail}</div>
+                        <div className="text-sm text-gray-500">{payment.customerPhone}</div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm text-gray-900">{raffle.quantity}</div>
-                      <div className="text-xs text-gray-500">
-                        {raffle.numbers.join(', ')}
-                      </div>
+                      <div className="text-sm text-gray-900">{payment.quantity}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-medium text-gray-900">
-                        R$ {raffle.totalValue.toFixed(2).replace('.', ',')}
-                      </div>
+                      <div className="text-sm font-medium text-gray-900">R$ {payment.amount.toFixed(2).replace('.', ',')}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`inline-flex px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(raffle.status)}`}>
-                        {getStatusText(raffle.status)}
-                      </span>
+                      {getStatusBadge(payment.status)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {getTicketCodesDisplay(payment)}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      <div className="text-xs text-gray-600">
+                        {payment.paymentId && (
+                          <div className="mb-1">
+                            <span className="font-medium">ID:</span> {payment.paymentId}
+                          </div>
+                        )}
+                        {payment.approvedBy && (
+                          <div className="mb-1">
+                            <span className="font-medium">Aprovado por:</span> {payment.approvedBy}
+                          </div>
+                        )}
+                        {payment.approvalNotes && (
+                          <div className="mb-1">
+                            <span className="font-medium">Notas:</span> {payment.approvalNotes}
+                          </div>
+                        )}
+                        {!payment.paymentId && !payment.approvedBy && (
+                          <span className="text-gray-400">Aguardando processamento</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {formatDate(raffle.createdAt)}
+                      {(() => {
+                        const date = new Date(payment.createdAt);
+                        // Converter para hora local (UTC + offset)
+                        const localDate = new Date(date.getTime() - (date.getTimezoneOffset() * 60000));
+                        return `${localDate.toLocaleDateString('pt-BR')} ${localDate.toLocaleTimeString('pt-BR')}`;
+                      })()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button className="text-gold-600 hover:text-gold-900 transition-colors duration-200">
-                        <Eye className="h-4 w-4" />
-                      </button>
+                      <div className="flex space-x-2">
+                        {/* Botão Aprovar - sempre visível */}
+                        <button
+                          onClick={() => openApprovalModal(payment, 'APPROVED')}
+                          className="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded-md text-white bg-[#047616] hover:bg-[#3E844C] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#047616] transition-colors duration-200"
+                        >
+                          <CheckSquare className="h-3 w-3 mr-1" />
+                          Aprovado
+                        </button>
+                        
+                        {/* Botão Cancelar - sempre visível */}
+                        <button
+                          onClick={() => openApprovalModal(payment, 'CANCELLED')}
+                          className="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded-md text-white bg-[#BF0706] hover:bg-[#BF0706]/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#BF0706] transition-colors duration-200"
+                        >
+                          <XSquare className="h-3 w-3 mr-1" />
+                          Cancelado
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-
-          {filteredRaffles.length === 0 && (
-            <div className="text-center py-12">
-              <p className="text-gray-500">Nenhuma rifa encontrada com os filtros aplicados.</p>
-            </div>
-          )}
         </motion.div>
       </div>
+
+      {/* Modal de Aprovação */}
+      {showApprovalModal && selectedPayment && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-bold text-gray-900 mb-4">
+              {approvalStatus === 'APPROVED' ? 'Aprovar' : approvalStatus === 'REJECTED' ? 'Rejeitar' : 'Cancelar'} Pagamento
+            </h3>
+            
+            <div className="mb-4">
+              <p className="text-sm text-gray-600 mb-2">Cliente: <span className="font-medium">{selectedPayment.customerName}</span></p>
+              <p className="text-sm text-gray-600 mb-2">Valor: <span className="font-medium">R$ {selectedPayment.amount.toFixed(2).replace('.', ',')}</span></p>
+              <p className="text-sm text-gray-600 mb-2">Rifas: <span className="font-medium">{selectedPayment.quantity}</span></p>
+            </div>
+
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Status
+              </label>
+              <select
+                value={approvalStatus}
+                onChange={(e) => setApprovalStatus(e.target.value as 'APPROVED' | 'REJECTED' | 'CANCELLED')}
+                className="w-full px-3 py-2 border border-[#3E844C] rounded-lg focus:ring-2 focus:ring-[#047616] focus:border-transparent"
+              >
+                <option value="APPROVED">Aprovar</option>
+                <option value="REJECTED">Rejeitar</option>
+                <option value="CANCELLED">Cancelar</option>
+              </select>
+            </div>
+
+            <div className="mb-6">
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Notas de Aprovação
+              </label>
+              <textarea
+                value={approvalNotes}
+                onChange={(e) => setApprovalNotes(e.target.value)}
+                placeholder="Digite notas sobre a aprovação..."
+                className="w-full px-3 py-2 border border-[#3E844C] rounded-lg focus:ring-2 focus:ring-[#047616] focus:border-transparent"
+                rows={3}
+              />
+            </div>
+
+            <div className="flex space-x-3">
+              <button
+                onClick={handleApproval}
+                className={`flex-1 px-4 py-2 rounded-lg transition-colors duration-200 ${
+                  approvalStatus === 'APPROVED' 
+                    ? 'bg-[#047616] text-white hover:bg-[#3E844C]' 
+                    : approvalStatus === 'REJECTED'
+                    ? 'bg-[#BF0706] text-white hover:bg-[#BF0706]/80'
+                    : 'bg-gray-600 text-white hover:bg-gray-700'
+                }`}
+              >
+                {approvalStatus === 'APPROVED' ? 'Aprovar' : approvalStatus === 'REJECTED' ? 'Rejeitar' : 'Cancelar'}
+              </button>
+              <button
+                onClick={closeApprovalModal}
+                className="flex-1 bg-gray-300 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-400 transition-colors duration-200"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
