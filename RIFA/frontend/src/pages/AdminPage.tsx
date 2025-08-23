@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
-import { CheckCircle, Clock, DollarSign, FileText, Users, Download, Eye, CheckSquare, XSquare, Copy, Clipboard } from 'lucide-react'
+import { CheckCircle, Clock, DollarSign, FileText, Download, Clipboard } from 'lucide-react'
 import { paymentsApi } from '../services/api'
 
 interface Payment {
@@ -182,30 +182,6 @@ export const AdminPage: React.FC = () => {
         {config.label}
       </span>
     )
-  }
-
-    const getStatusActions = (payment: Payment) => {
-    if (payment.status === 'PENDING') {
-      return (
-        <div className="flex space-x-2">
-          <button
-            onClick={() => handleStatusUpdate(payment._id, 'APPROVED')}
-            className="text-green-600 hover:text-green-900 transition-colors duration-200"
-            title="Aprovar"
-          >
-            <CheckSquare className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => handleStatusUpdate(payment._id, 'REJECTED')}
-            className="text-red-600 hover:text-red-900 transition-colors duration-200"
-            title="Rejeitar"
-          >
-            <XSquare className="h-4 w-4" />
-          </button>
-        </div>
-      )
-    }
-    return null
   }
 
   const getTicketCodesDisplay = (payment: Payment) => {
@@ -508,7 +484,7 @@ export const AdminPage: React.FC = () => {
                           onClick={() => openApprovalModal(payment, 'APPROVED')}
                           className="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded-md text-white bg-[#047616] hover:bg-[#3E844C] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#047616] transition-colors duration-200"
                         >
-                          <CheckSquare className="h-3 w-3 mr-1" />
+                          <CheckCircle className="h-3 w-3 mr-1" />
                           Aprovado
                         </button>
                         
@@ -517,7 +493,7 @@ export const AdminPage: React.FC = () => {
                           onClick={() => openApprovalModal(payment, 'CANCELLED')}
                           className="inline-flex items-center px-3 py-1 border border-transparent text-xs font-medium rounded-md text-white bg-[#BF0706] hover:bg-[#BF0706]/80 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#BF0706] transition-colors duration-200"
                         >
-                          <XSquare className="h-3 w-3 mr-1" />
+                          <Clipboard className="h-3 w-3 mr-1" />
                           Cancelado
                         </button>
                       </div>

@@ -38,11 +38,7 @@ export const PurchaseForm: React.FC = () => {
     setFormData(prev => ({ ...prev, phone: value }))
   }
 
-  const onSubmit = async (data: any) => {
-    // Apenas valida os dados e vai para o próximo passo
-    // O registro no banco só será criado quando clicar em "Ir para Pagamento"
-    setCurrentStep('payment')
-  }
+
 
   const handlePaymentRedirect = async () => {
     try {
@@ -75,13 +71,30 @@ export const PurchaseForm: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setIsLoading(true)
     
-    if (!formData.name || !formData.email || !formData.phone) {
-      alert('Por favor, preencha todos os campos obrigatórios')
-      return
+    try {
+      const response = await paymentsApi.create({
+        userId: 'temp-user-id',
+        raffleId: 'temp-raffle-id',
+        amount: totalAmount,
+        method: 'pix',
+        customerName: formData.name,
+        customerEmail: formData.email,
+        customerPhone: formData.phone,
+        quantity: formData.quantity,
+      })
+      
+      if (response.paymentUrl) {
+        window.location.href = response.paymentUrl
+      } else {
+        alert('Erro ao processar pagamento')
+      }
+    } catch (error) {
+      alert('Erro ao processar pagamento')
+    } finally {
+      setIsLoading(false)
     }
-
-    await onSubmit(formData)
   }
 
   const handleInputChange = (field: keyof typeof formData, value: string) => {

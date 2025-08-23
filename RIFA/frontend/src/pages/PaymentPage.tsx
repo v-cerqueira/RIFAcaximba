@@ -20,9 +20,7 @@ export const PaymentPage: React.FC = () => {
 
   // Parâmetros retornados pela InfinitePay
   const orderNsu = searchParams.get('order_nsu')
-  const slug = searchParams.get('slug')
   const captureMethod = searchParams.get('capture_method')
-  const transactionNsu = searchParams.get('transaction_nsu')
   const receiptUrl = searchParams.get('receipt_url')
 
   useEffect(() => {
