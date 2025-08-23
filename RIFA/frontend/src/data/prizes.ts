@@ -18,7 +18,6 @@ export const RIFA_PRIZES: Prize[] = [
     description: "Assistente virtual inteligente",
     icon: Gift,
     color: "from-yellow-400 to-yellow-600",
-    value: "R$ 200,00",
     image: "https://m.media-amazon.com/images/I/8120tVg3AcL._AC_SX679_.jpg",
     isIllustrative: true
   },
@@ -28,7 +27,6 @@ export const RIFA_PRIZES: Prize[] = [
     description: "Cooller + Garrafa + Mochila",
     icon: Award,
     color: "from-gray-400 to-gray-600",
-    value: "R$ 150,00",
     image: "/images/PB premio.jpg"
   },
   {
@@ -44,24 +42,21 @@ export const RIFA_PRIZES: Prize[] = [
     name: "Chaleira",
     description: "Chaleira elétrica para sua casa",
     icon: Gift,
-    color: "from-blue-400 to-blue-600",
-    value: "R$ 80,00"
+    color: "from-blue-400 to-blue-600"
   },
   {
     position: "5º Lugar",
     name: "Aquecedor",
     description: "Aquecedor portátil",
     icon: Gift,
-    color: "from-red-400 to-red-600",
-    value: "R$ 60,00"
+    color: "from-red-400 to-red-600"
   },
   {
     position: "6º Lugar",
     name: "Kit Copo",
     description: "Conjunto de copos para sua casa",
     icon: Gift,
-    color: "from-purple-400 to-purple-600",
-    value: "R$ 40,00"
+    color: "from-purple-400 to-purple-600"
   }
 ]
 
