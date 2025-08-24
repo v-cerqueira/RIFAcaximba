@@ -7,6 +7,7 @@ import { ConfirmationPage } from './pages/ConfirmationPage'
 import { AdminPage } from './pages/AdminPage'
 import { AdminLoginPage } from './pages/AdminLoginPage'
 import { PaymentPage } from './pages/PaymentPage'
+import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage'
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
           <Route path="comprar" element={<PurchasePage />} />
           <Route path="confirmacao" element={<ConfirmationPage />} />
           <Route path="pagamento" element={<PaymentPage />} />
+          <Route path="confirmacao-pagamento" element={<PaymentConfirmationPage />} />
         </Route>
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminPage />} />
