@@ -7,7 +7,7 @@ import { ConfirmationPage } from './pages/ConfirmationPage'
 import { AdminPage } from './pages/AdminPage'
 import { AdminLoginPage } from './pages/AdminLoginPage'
 import { PaymentPage } from './pages/PaymentPage'
-import { PaymentConfirmationPage } from './pages/PaymentConfirmationPage'
+import PaymentConfirmationPage from './pages/PaymentConfirmationPage'
 
 function App() {
   return (
